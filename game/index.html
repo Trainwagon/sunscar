@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUNSCAR — a voxel mesa under a lethal sun</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --brass: #e2b273;
+    --brass-dim: #a97c46;
+    --ink: #f7e8cc;
+    --panel: linear-gradient(180deg, rgba(38, 26, 18, 0.9), rgba(22, 15, 10, 0.93));
+    --teal: #5fe6cd;
+    --amber: #ffb057;
+    --danger: #ff6a3d;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0a07; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brass-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .label.night { color: #8fa6d0; }
+  .value { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; font-size: 14px; color: var(--ink); }
+
+  #status {
+    position: fixed; left: 18px; top: 16px; display: flex; gap: 10px;
+  }
+  #status .stat {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 7px 12px 8px; background: var(--panel);
+    border: 1px solid rgba(226, 178, 115, 0.28); border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 226, 180, 0.08);
+  }
+  #status .value { font-size: 17px; color: #ffe7bd; }
+
+  #heat-panel {
+    position: fixed; left: 50%; top: 16px; transform: translateX(-50%);
+    width: min(340px, 42vw); padding: 8px 12px 9px;
+    background: var(--panel); border: 1px solid rgba(226, 178, 115, 0.3); border-radius: 2px;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  #heat-panel .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  #heat-value { font-variant-numeric: tabular-nums; font-size: 15px; color: #ffe7bd; }
+  #heat-track {
+    height: 9px; background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(226, 178, 115, 0.22); border-radius: 2px; overflow: hidden;
+  }
+  #heat-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #b8863f, #ffc266); transition: width 0.09s linear; }
+  #heat-status { margin-top: 5px; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brass-dim); }
+  #heat-status.hot { color: var(--amber); }
+  #heat-status.cool { color: var(--teal); }
+  #heat-panel.pulse { border-color: rgba(255, 120, 60, 0.75); box-shadow: 0 0 18px rgba(255, 110, 50, 0.35); animation: heatpulse 0.9s ease-in-out infinite; }
+  @keyframes heatpulse { 0%, 100% { box-shadow: 0 0 10px rgba(255, 110, 50, 0.22); } 50% { box-shadow: 0 0 24px rgba(255, 110, 50, 0.5); } }
+
+  #dial-panel {
+    position: fixed; right: 16px; top: 14px; padding: 6px 8px 7px;
+    background: var(--panel); border: 1px solid rgba(226, 178, 115, 0.28); border-radius: 2px;
+    text-align: center;
+  }
+  #dial { display: block; width: 180px; height: 112px; }
+  #dial-panel .label { font-size: 9px; letter-spacing: 0.16em; }
+
+  #hotbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 7px; }
+  .slot {
+    position: relative; width: 90px; height: 66px; padding: 6px 8px;
+    background: var(--panel); border: 1px solid rgba(226, 178, 115, 0.26); border-radius: 2px;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 3px;
+    opacity: 0.82; transition: opacity 0.12s, border-color 0.12s, transform 0.12s;
+  }
+  .slot::before {
+    content: ''; position: absolute; left: 7px; top: 7px; width: 12px; height: 12px; border-radius: 2px;
+    background: rgb(var(--chip, 200, 160, 110));
+    box-shadow: 0 0 6px rgba(var(--chip, 200, 160, 110), 0.5);
+  }
+  .slot .num { position: absolute; right: 7px; bottom: 5px; font-size: 10px; color: var(--brass-dim); }
+  .slot .count { position: absolute; right: 7px; top: 5px; font-variant-numeric: tabular-nums; font-size: 13px; color: #ffe7bd; }
+  .slot .name { font-size: 9.5px; letter-spacing: 0.05em; text-transform: uppercase; color: #e8d3ae; white-space: nowrap; }
+  .slot.sel { opacity: 1; border-color: var(--brass); transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(226, 178, 115, 0.35), 0 6px 18px rgba(0, 0, 0, 0.5); }
+  .slot.moss::before { box-shadow: 0 0 10px rgba(80, 240, 210, 0.8); }
+
+  #prompt {
+    position: fixed; left: 50%; bottom: 98px; transform: translateX(-50%);
+    padding: 7px 16px; background: rgba(20, 14, 9, 0.86); border: 1px solid rgba(95, 230, 205, 0.6);
+    border-radius: 2px; color: #b8fff0; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(60, 230, 200, 0.22);
+  }
+
+  #toast {
+    position: fixed; left: 50%; top: 26%; transform: translateX(-50%);
+    font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffe1ab;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); opacity: 0; transition: opacity 0.4s ease;
+    white-space: nowrap; pointer-events: none;
+  }
+  #toast.on { opacity: 1; }
+
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0;
+    transition: opacity 0.25s ease, background 0.35s ease; z-index: 2;
+  }
+
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; pointer-events: none; z-index: 3; }
+  #crosshair::before, #crosshair::after { content: ''; position: absolute; background: rgba(255, 240, 210, 0.9); box-shadow: 0 0 4px rgba(0, 0, 0, 0.7); }
+  #crosshair::before { left: 7px; top: 0; width: 2px; height: 16px; }
+  #crosshair::after { top: 7px; left: 0; height: 2px; width: 16px; }
+
+  #screen {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 40%, rgba(10, 7, 4, 0.04), rgba(8, 5, 3, 0.58) 92%);
+    padding: 24px; cursor: pointer;
+  }
+  .panel {
+    max-width: 720px; padding: 30px 34px 26px; text-align: center;
+    background: linear-gradient(180deg, rgba(32, 22, 15, 0.94), rgba(16, 11, 7, 0.96));
+    border: 1px solid rgba(226, 178, 115, 0.34); border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 226, 180, 0.1), 0 24px 70px rgba(0, 0, 0, 0.6);
+  }
+  .panel.small { max-width: 540px; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--brass-dim); }
+  h1 {
+    margin: 10px 0 6px; font-size: clamp(46px, 8.5vw, 92px); letter-spacing: 0.2em; font-weight: 400;
+    color: #ffe9c6; text-shadow: 0 0 40px rgba(255, 176, 87, 0.4), 0 3px 0 rgba(0, 0, 0, 0.5);
+    padding-left: 0.2em;
+  }
+  h2 { margin: 8px 0 10px; font-size: clamp(26px, 4vw, 40px); letter-spacing: 0.14em; font-weight: 400; color: #ffe4b8; }
+  .lede { margin: 0 auto; max-width: 560px; font-size: 15.5px; line-height: 1.6; color: #e7d2ad; }
+  .twist {
+    margin: 18px auto 0; max-width: 560px; padding: 10px 14px; font-size: 14px; line-height: 1.5;
+    color: #c9fff2; background: rgba(30, 120, 105, 0.16); border: 1px solid rgba(95, 230, 205, 0.28); border-radius: 2px;
+  }
+  .twist .label { color: var(--teal); display: block; margin-bottom: 3px; }
+  .controls {
+    margin: 20px auto 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 14px;
+    max-width: 520px; font-size: 12.5px; color: #dcc7a3; text-align: left;
+  }
+  .key { display: inline-block; min-width: 46px; color: #ffe2b0; font-variant-numeric: tabular-nums; }
+  .cta {
+    margin-top: 20px; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--brass);
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  .tally { display: flex; gap: 26px; justify-content: center; margin: 16px 0 10px; }
+  .tally > div { display: flex; flex-direction: column; gap: 3px; }
+  .tally .value { font-size: 24px; color: #ffe7bd; }
+  .panel p { color: #d9c4a1; font-size: 14px; line-height: 1.55; }
+  .panel.win h2 { color: #b6ffe9; text-shadow: 0 0 30px rgba(80, 240, 210, 0.45); }
+  .panel.fail h2 { color: #ffb08a; text-shadow: 0 0 30px rgba(255, 110, 60, 0.35); }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="SUNSCAR: a voxel mesa where the sun burns you"></canvas>
+
+<div id="hud" hidden>
+  <div id="status">
+    <div class="stat"><span class="label">Obelisks</span><span class="value"><span id="lit">0</span>/5</span></div>
+    <div class="stat"><span class="label">Score</span><span class="value" id="score">0</span></div>
+    <div class="stat"><span class="label">Time</span><span class="value" id="time">0:00</span></div>
+  </div>
+  <div id="heat-panel">
+    <div class="row"><span class="label">Heat</span><span id="heat-value">0%</span></div>
+    <div id="heat-track"><div id="heat-fill"></div></div>
+    <div id="heat-status" class="state cool">IN SHADE</div>
+  </div>
+  <div id="dial-panel">
+    <canvas id="dial" width="180" height="112"></canvas>
+    <div class="label" id="dial-label">DAY</div>
+  </div>
+  <div id="hotbar"></div>
+  <div id="prompt" hidden></div>
+  <div id="toast"></div>
+</div>
+
+<div id="vignette"></div>
+<div id="crosshair" hidden></div>
+<div id="screen" hidden></div>
+
+<script>
+  // A boot guard: a module that fails to load says so on the page instead of a black screen.
+  window.addEventListener('error', (event) => {
+    document.title = 'SUNSCAR — error: ' + (event.message || 'load failed');
+    const box = document.createElement('pre');
+    box.id = 'boot-error';
+    box.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;margin:0;padding:16px;background:#2a0d08;color:#ffd9a0;font:12px/1.5 monospace;white-space:pre-wrap';
+    box.textContent = (event.message || String(event.error || 'unknown')) + '\n' + (event.filename || '') + ':' + event.lineno;
+    document.body.appendChild(box);
+  });
+</script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

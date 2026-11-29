@@ -1,0 +1,5 @@
+# the working folder the raw screenshots are rendered into before they are encoded
+shots/
+# the hand-in output folder main.ts writes
+out/
+node_modules/

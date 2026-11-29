@@ -1,0 +1,6 @@
+[
+  { "name": "1-title.jpg", "query": "?shot=title&seed=20261129" },
+  { "name": "2-sunlit.jpg", "query": "?shot=sunlit&seed=20261129" },
+  { "name": "3-canopy.jpg", "query": "?shot=canopy&seed=20261129" },
+  { "name": "4-obelisk.jpg", "query": "?shot=obelisk&seed=20261129" }
+]
