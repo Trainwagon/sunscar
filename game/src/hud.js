@@ -103,7 +103,7 @@ export class Hud {
             <div><span class="label">Obelisks</span><span class="value">${data.lit ?? 0}/${OBELISKS}</span></div>
           </div>
           <p>The sun stands high, but it no longer has you.</p>
-          <div class="cta">R — run the mesa again</div>
+          <button class="restart" type="button">Run the mesa again<span class="hint">R</span></button>
         </div>`;
     } else if (mode === 'fail') {
       const sunstroke = data.reason === 'sunstroke';
@@ -117,7 +117,7 @@ export class Hud {
             <div><span class="label">Time</span><span class="value">${clock(data.time ?? 0)}</span></div>
           </div>
           <p>${sunstroke ? 'Shade, basalt, moss — the mesa offered all three.' : 'Watch the lip of a chasm; it is a long way down.'}</p>
-          <div class="cta">R — try the mesa again</div>
+          <button class="restart" type="button">Run the mesa again<span class="hint">R</span></button>
         </div>`;
     }
   }

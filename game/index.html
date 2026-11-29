@@ -149,6 +149,15 @@
     animation: breathe 2.4s ease-in-out infinite;
   }
   @keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  .restart {
+    pointer-events: auto; margin-top: 18px; padding: 11px 26px; font-family: inherit; font-size: 12px;
+    letter-spacing: 0.22em; text-transform: uppercase; color: #241a10; cursor: pointer;
+    background: linear-gradient(180deg, #f2cd92, #c9954f); border: 1px solid #8a5f2c; border-radius: 2px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 210, 0.7);
+  }
+  .restart:hover { background: linear-gradient(180deg, #ffe1aa, #d8a45c); }
+  .restart:active { transform: translateY(1px); }
+  .restart .hint { margin-left: 10px; font-size: 10px; letter-spacing: 0.16em; opacity: 0.6; }
   .tally { display: flex; gap: 26px; justify-content: center; margin: 16px 0 10px; }
   .tally > div { display: flex; flex-direction: column; gap: 3px; }
   .tally .value { font-size: 24px; color: #ffe7bd; }

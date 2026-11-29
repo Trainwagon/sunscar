@@ -108,8 +108,8 @@ export const OBELISKS = 5;
 
 /** The look: warm sand, teal relief, brass HUD. */
 export const LOOK = {
-  fogNear: 58,
-  fogFar: 210,
+  fogNear: 96,
+  fogFar: 300,
   sunColor: 0xfff0cf,
   nightColor: 0x2a3a66,
   sunbeamColor: 0xffcf8a,

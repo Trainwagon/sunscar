@@ -440,6 +440,36 @@ document.addEventListener('visibilitychange', () => {
 
 buildRun(SEED);
 
+// A handle for playtests and for anyone poking at the page: ?debug=1 exposes the live run.
+if (params.get('debug') === '1') {
+  window.__sunscar = {
+    get state() { return run.state; },
+    get pos() { return { x: player.pos.x, y: player.pos.y, z: player.pos.z }; },
+    get vel() { return { x: player.vel.x, y: player.vel.y, z: player.vel.z }; },
+    get onGround() { return player.onGround; },
+    get heat() { return player.heat; },
+    get lit() { return run.lit; },
+    get inventory() { return { ...run.inventory }; },
+    get underfoot() { return voxels.get(Math.floor(player.pos.x), Math.floor(player.pos.y - 0.1), Math.floor(player.pos.z)); },
+    setPos(x, y, z) { player.pos.set(x, y, z); player.vel.set(0, 0, 0); },
+    setHeat(value) { player.heat = value; },
+    look(yaw, pitch) { player.yaw = yaw; player.pitch = pitch; player.syncCamera(); },
+    blockAt(x, y, z) { return voxels.get(x, y, z); },
+    get sun() {
+      return {
+        time: sun.time,
+        elevation: sun.elevation,
+        dir: [sun.dir.x, sun.dir.y, sun.dir.z],
+        intensity: sun.light.intensity,
+        hemi: sun.hemi.intensity,
+        shadowMap: renderer.shadowMap.enabled && sun.light.shadow.map !== null,
+        size: sun.light.shadow.map ? sun.light.shadow.map.width : 0,
+      };
+    },
+    groundAt(x, z) { for (let y = world.height - 1; y >= 0; y -= 1) if (voxels.get(x, y, z) !== 0) return y; return 0; },
+  };
+}
+
 const shot = params.get('shot');
 if (shot !== null) {
   // A screenshot scene: pose the real game, paint it, and tell the harness it is ready.
@@ -453,7 +483,12 @@ if (shot !== null) {
     hud,
     scene,
     step: simulate,
+    fail(reason) { endRun(false, reason); },
     present() {
+      // Show what the crosshair has, without mining it: a scene is a still frame.
+      const hit = aim();
+      highlight.visible = hit !== null;
+      if (hit !== null) highlight.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
       if (run.state === STATE.PLAY) updateHud(1 / 60);
       renderer.render(scene, player.camera);
     },

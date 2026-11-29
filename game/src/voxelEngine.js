@@ -24,10 +24,10 @@ export function isOpaque(id) {
 function tint(id, x, y, z, out) {
   if (id === SANDSTONE) {
     const band = 0.5 + 0.5 * Math.sin(y * 0.82 + hash2(x, z, 17) * 3.4);
-    const warm = 0.8 + band * 0.28 + (hash3(x, y, z, 5) - 0.5) * 0.08;
-    out[0] = 0.9 * warm;
-    out[1] = 0.6 * warm * (0.92 + band * 0.12);
-    out[2] = 0.4 * warm * (0.82 + band * 0.18);
+    const warm = 0.76 + band * 0.38 + (hash3(x, y, z, 5) - 0.5) * 0.08;
+    out[0] = 0.94 * warm;
+    out[1] = 0.6 * warm * (0.9 + band * 0.16);
+    out[2] = 0.4 * warm * (0.78 + band * 0.26);
   } else if (id === BASALT) {
     const streak = hash2(x * 3 + z, z * 3 - x, 11);
     const v = 0.85 + streak * 0.35;
@@ -115,9 +115,12 @@ export class VoxelWorld {
     this.glassMaterial = new THREE.MeshLambertMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.62,
       side: THREE.DoubleSide,
       depthWrite: false,
+      // Sun-Glass holds light: it glows amber from either face, so a pane overhead reads even in shade.
+      emissive: new THREE.Color(0x7a3d06),
+      emissiveIntensity: 1,
     });
     // Moss is unlit on purpose: it glows its own cool teal however dark its pocket is.
     this.mossMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });

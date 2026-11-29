@@ -112,7 +112,7 @@ export class SunSystem {
 
     // ---- sunbeam shafts: a small pool of additive cones, placed where a roof has a hole
     this.beams = [];
-    const beamGeometry = new THREE.CylinderGeometry(0.4, 0.62, 1, 9, 1, true);
+    const beamGeometry = new THREE.CylinderGeometry(0.3, 0.5, 1, 9, 1, true);
     for (let i = 0; i < 4; i += 1) {
       const material = new THREE.MeshBasicMaterial({
         color: LOOK.sunbeamColor,
@@ -244,7 +244,7 @@ export class SunSystem {
     this.lightColor.copy(dusk > 0.5 ? DUSK_LIGHT : NOON_LIGHT).lerp(DAY_HORIZON, dusk * 0.4);
     if (day) {
       this.light.color.copy(this.lightColor);
-      this.light.intensity = 0.35 + height * 2.0;
+      this.light.intensity = 1.05 + height * 1.15;
       this.light.position.copy(playerPos).addScaledVector(this.dir, SUN.orbit);
     } else {
       this.light.color.copy(MOON_LIGHT);
@@ -253,7 +253,7 @@ export class SunSystem {
     }
     this.light.target.position.copy(playerPos);
     this.light.target.updateMatrixWorld();
-    this.hemi.intensity = day ? 0.42 + height * 0.35 : 0.22;
+    this.hemi.intensity = day ? 0.34 + height * 0.26 : 0.18;
     this.hemi.color.copy(this.top).lerp(new THREE.Color(0xffffff), 0.35);
 
     // The disc and its halo stand where the sun is, far behind the mesa.
@@ -358,7 +358,7 @@ export class SunSystem {
       beam.scale.set(1, length, 1);
       // Fade in with distance: a shaft you are standing in should not fill the lens.
       const fade = Math.min(1, Math.max(0, (spot.near - 2.5) / 3.5));
-      beam.material.opacity = fade * Math.max(0, 1 - spot.near / 17) * 0.3 * day * (1 + this.flash * 0.5);
+      beam.material.opacity = fade * Math.max(0, 1 - spot.near / 19) * 0.26 * day * (1 + this.flash * 0.6);
       beam.visible = beam.material.opacity > 0.004;
     }
   }
