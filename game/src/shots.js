@@ -1,7 +1,7 @@
 // shots.js — the four screenshot scenes behind ?shot=title|sunlit|canopy|obelisk. Each one poses the
 // camera on the real mesa, builds the thing the picture is about out of real blocks, steps the real
 // rules forward with a fixed step, paints, and sets window.__shotReady. Same seed, same frame.
-import { AIR, BASALT, PLAYER, SANDSTONE, SUN_GLASS } from './config.js';
+import { AIR, BASALT, COOL_MOSS, PLAYER, SANDSTONE, SUN_GLASS } from './config.js';
 
 const STEP = 1 / 60;
 const EMPTY = { forward: false, back: false, left: false, right: false, jump: false, sprint: false };
@@ -37,6 +37,33 @@ function settle(ctx, seconds) {
     ctx.step(STEP, EMPTY);
   }
   ctx.voxels.flush(200);
+}
+
+/**
+ * A patch of ground flat enough to build on: the middle of a square whose highest and lowest columns
+ * differ by one block at most, as near the middle of the mesa as the search can find.
+ */
+function flatSpot(world, radius = 5) {
+  let best = { x: 34, z: 46, spread: 99 };
+  for (let z = 16; z < world.depth - 16; z += 2) {
+    for (let x = 16; x < world.width - 16; x += 2) {
+      let low = 99;
+      let high = 0;
+      for (let dz = -radius; dz <= radius; dz += 1) {
+        for (let dx = -radius; dx <= radius; dx += 1) {
+          const y = topSolid(world, x + dx, z + dz);
+          if (y < low) low = y;
+          if (y > high) high = y;
+        }
+      }
+      const spread = high - low;
+      const middle = Math.abs(x - world.width / 2) + Math.abs(z - world.depth / 2);
+      const score = spread * 10 + middle * 0.2;
+      const bestScore = best.spread * 10;
+      if (score < bestScore) best = { x, z, spread };
+    }
+  }
+  return best;
 }
 
 /** The highest ground column in a box. */
@@ -140,7 +167,7 @@ export function stageShot(name, ctx) {
   if (name === 'canopy') {
     // A canopy the player built: a stone deck on four basalt legs, amber panes at its far edge, the
     // body standing under it and cooling, the mesa open beyond. The panes glow: light comes through.
-    const spot = highGround(ctx.world, 30, 58, 40, 58);
+    const spot = flatSpot(ctx.world, 5);
     const gx = spot.x;
     const gz = spot.z;
     const gy = topSolid(ctx.world, gx, gz);
@@ -156,14 +183,16 @@ export function stageShot(name, ctx) {
     }
     // Stand under the near edge of the deck, in its shade, looking out through the legs: the amber
     // panes overhead, the pillars, and the mesa burning beyond.
-    ctx.player.pos.set(gx - 1.5, gy + 1, gz + 1.5);
+    // The sun stands behind the canopy, so its shade reaches out toward the camera: stand there, in
+    // it, and look back at the stone that keeps you cool.
+    ctx.player.pos.set(gx - 4.5, gy + 1, gz - 1.5);
     ctx.player.vel.set(0, 0, 0);
     ctx.player.syncCamera();
     ctx.sun.time = 0.3;
     settle(ctx, 1.0);
-    ctx.player.yaw = -Math.PI / 4;
-    ctx.player.pitch = 0.26;
-    ctx.player.syncCamera();
+    lookAt(ctx, gx + 0.5, deck - 0.4, gz + 0.5);
+    settle(ctx, 0.2);
+    lookAt(ctx, gx + 0.5, deck - 0.2, gz + 0.5);
     ctx.run.time = 88;
     ctx.run.moss = 5;
     ctx.run.inventory[SANDSTONE] = 7;
